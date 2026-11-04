@@ -9,9 +9,11 @@ App: https://resum-ease.vercel.app. The app is deterministic; all writing happen
 
 ## Output contract (default)
 Reply with only:
-1. The one-click link, as a markdown link written directly in the reply text: `[Open in ResumEase](<link>)` (see Link).
+1. The compiled PDF as an attached file named `<name>.pdf` (see Step 7). This is the main deliverable: the user downloads it straight from the chat.
 2. At most one line: `Fit <A|B|C>: <reason>` (omit the line for a clean A).
-3. The complete resume JSON as a file named `resume-<company>-<role>.json` (lowercase, dashes), as the fallback.
+3. The one-click link, as a markdown link written directly in the reply text: `[Open in ResumEase](<link>)` (see Link), for edits in the app and the tailor guard.
+
+If Step 7 fails, the link becomes the main deliverable and the resume JSON file `resume-<company>-<role>.json` is attached as the fallback; add one line saying why the PDF is missing.
 
 The link must be clickable from the chat with no extra step. Never deliver it as an HTML file, a redirect page, an artifact, or a code block, and never ask the user to open a file in a browser to reach it. A `#z=` link is about 3.5 to 4.5K characters, which renders fine as a markdown link.
 
@@ -91,6 +93,39 @@ Apply fixes silently. Surface only blockers as the single fit line or the inject
 - Skills and techStack only grew; at most 5 skills added; each is in the posting and supported.
 - `name` and `jobTarget` set; JSON parses; no em dash (U+2014) anywhere outside `jobTarget.jdText`.
 - One page.
+
+## Step 7: Compile the PDF and attach it
+Run this in the code tool after Step 6. It needs network access to `resum-ease.vercel.app` (claude.ai Settings > Capabilities, allowed domains for code execution).
+
+```python
+import json, re, urllib.request, urllib.error, pathlib
+
+def compile_pdf(resume: dict) -> tuple[pathlib.Path, int | None]:
+    body = json.dumps({"resume": resume, "templateId": resume.get("templateId", "compact")}).encode()
+    req = urllib.request.Request(
+        "https://resum-ease.vercel.app/api/compile",
+        data=body, headers={"Content-Type": "application/json"}, method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=60) as r:
+        pdf = r.read()
+        pages = r.headers.get("X-Resume-Pages")
+        name = re.search(r'filename="([^"]+)"', r.headers.get("Content-Disposition", ""))
+    out = pathlib.Path("/mnt/user-data/outputs") / (name.group(1) if name else "resume.pdf")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(pdf)
+    return out, int(pages) if pages else None
+
+path, pages = compile_pdf(resume)
+```
+
+Then:
+- `pages == 1`: attach `path` and send the reply.
+- `pages > 1`: shorten the longest edited bullets (never below the guard rules, never dropping a metric), recompile, and try at most twice. If it still runs over, send it anyway with the fit line plus `Runs to N pages`.
+- HTTP 429: wait the `Retry-After` seconds and retry once.
+- HTTP 400: the JSON failed validation; fix it against the Frozen vs editable rules and retry once.
+- A network or proxy error (the domain is not allowed) or a 5xx: skip the PDF and use the fallback in the Output contract.
+
+The file name comes from the app (`Ryan-Hang-<Company>-<Role>.pdf` from `name`). Do not rename it.
 
 ## Link
 Preferred, about 55% shorter: `https://resum-ease.vercel.app/?download=pdf#z=<payload>`, where payload is raw DEFLATE of the minified UTF-8 JSON, base64url with no padding. The query flag must come before the `#`. Opening it loads the resume in its `templateId`, compiles, and downloads the named PDF.
