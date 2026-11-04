@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { generateLatex, resolveCompileTemplateId } from '@/lib/latex-generator';
 import { migrateResume } from '@/lib/migrations';
+import { resumeFilename } from '@/lib/resumeFilename';
+import { readPdfPageCount } from '@/lib/templates/shared';
 import {
   COMPILE_LIMIT_PER_IP,
   COMPILE_LIMIT_PER_USER,
@@ -120,10 +122,14 @@ export async function POST(request: NextRequest) {
         clearTimeout(timeoutId);
       }
 
+      const pageCount = readPdfPageCount(pdfBuffer);
       return new NextResponse(pdfBuffer, {
         headers: {
           'Content-Type': 'application/pdf',
-          'Content-Disposition': 'inline; filename="resume.pdf"',
+          // The slug is only ASCII letters, digits, and dashes, so it needs no escaping
+          'Content-Disposition': `inline; filename="${resumeFilename(resume, 'pdf')}"`,
+          // Lets non-browser callers (the tailoring chat) check one page without a PDF parser
+          ...(pageCount !== null ? { 'X-Resume-Pages': String(pageCount) } : {}),
           'Cache-Control': 'no-store',
           'X-Content-Type-Options': 'nosniff',
         },

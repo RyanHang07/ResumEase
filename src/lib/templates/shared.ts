@@ -19,8 +19,19 @@ export const AUTHOR_CREDIT = {
 };
 // ================================
 
+/** Info-dictionary key carrying the final page count; readable in raw PDF bytes. */
+export const PDF_PAGE_COUNT_KEY = 'ResumEasePages';
+
 export const ATS_LATEX_PREAMBLE = `\\input{glyphtounicode}
-\\pdfgentounicode=1`;
+\\pdfgentounicode=1
+\\AtEndDocument{\\pdfinfo{/${PDF_PAGE_COUNT_KEY} (\\arabic{page})}}`;
+
+/** Reads the page count the preamble stamps into the PDF Info dictionary. */
+export const readPdfPageCount = (pdf: ArrayBuffer | Uint8Array): number | null => {
+  const text = new TextDecoder('latin1').decode(pdf);
+  const match = text.match(new RegExp(`/${PDF_PAGE_COUNT_KEY}\\s*\\((\\d+)\\)`));
+  return match ? Number(match[1]) : null;
+};
 
 const SECTION_ALIASES: Record<CanonicalSectionType, string[]> = {
   summary: ['summary', 'professional summary', 'profile', 'objective'],

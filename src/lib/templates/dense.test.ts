@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { migrateResume } from '@/lib/migrations';
 import { generateLatex } from '@/lib/latex-generator';
+import { readPdfPageCount } from '@/lib/templates/shared';
 import fixture from './__fixtures__/resume-franklin-hong-data-analyst.json';
 
 const resume = () => migrateResume(structuredClone(fixture));
@@ -79,6 +80,8 @@ describe('dense template', () => {
       const log = fs.readFileSync(path.join(dir, 'resume.log'), 'latin1');
       const pages = Number(log.match(/Output written on resume\.pdf \((\d+) pages?/)?.[1]);
       expect(pages).toBe(1);
+      // The Info-dictionary stamp the compile route reads must agree with pdflatex
+      expect(readPdfPageCount(fs.readFileSync(path.join(dir, 'resume.pdf')))).toBe(1);
       fs.rmSync(dir, { recursive: true, force: true });
     },
     60_000
