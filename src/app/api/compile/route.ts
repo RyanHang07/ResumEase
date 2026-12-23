@@ -7,7 +7,7 @@ import { readPdfPageCount } from '@/lib/templates/shared';
 import {
   COMPILE_LIMIT_PER_IP,
   COMPILE_LIMIT_PER_USER,
-  consumeRateLimit,
+  consumeSharedRateLimit,
   getClientIp,
 } from '@/lib/rateLimit';
 
@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
     }
 
     const ip = getClientIp(request.headers);
-    const ipLimit = consumeRateLimit(`compile:ip:${ip}`, COMPILE_LIMIT_PER_IP);
+    const ipLimit = await consumeSharedRateLimit(`compile:ip:${ip}`, COMPILE_LIMIT_PER_IP);
     if (!ipLimit.ok) {
       return jsonError('Too many compile requests. Try again shortly.', 429, {
         'Retry-After': String(ipLimit.retryAfterSec),
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
 
     const { userId } = await auth();
     if (userId) {
-      const userLimit = consumeRateLimit(`compile:user:${userId}`, COMPILE_LIMIT_PER_USER);
+      const userLimit = await consumeSharedRateLimit(`compile:user:${userId}`, COMPILE_LIMIT_PER_USER);
       if (!userLimit.ok) {
         return jsonError('Too many compile requests. Try again shortly.', 429, {
           'Retry-After': String(userLimit.retryAfterSec),

@@ -39,6 +39,7 @@ See [`.env.example`](.env.example). Brief:
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk browser key |
 | `CLERK_SECRET_KEY` | Clerk server key (cloud saves) |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob for signed-in saves |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Optional. Upstash Redis (Vercel Marketplace) so rate limits hold across server instances; without them each instance counts on its own |
 
 Anonymous PDF preview works without Clerk. Saving tailored copies requires auth + Blob.
 
@@ -61,7 +62,7 @@ Claude tailoring contract: [`docs/resume-tailor/SKILL.md`](docs/resume-tailor/SK
 
 ## Privacy
 
-The resume lives in the browser tab only (nothing in localStorage), and the tab warns before closing with unsaved edits. Compiling sends the resume JSON to `/api/compile`, which renders LaTeX on the server and compiles it with the public LaTeX service at `latex.ytotech.com`. Analytics events carry only the page path, never the `#z=` / `#data=` resume payload.
+The resume lives in the browser tab only (nothing in localStorage). The tab asks before closing only if you edited and haven't downloaded or saved since. Compiling sends the resume JSON to `/api/compile`, which renders LaTeX on the server and compiles it with the public LaTeX service at `latex.ytotech.com`. Analytics events carry only the page path, never the `#z=` / `#data=` resume payload.
 
 ## License
 

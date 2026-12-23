@@ -225,25 +225,32 @@ export default function HomePage() {
 
   const handleExportJson = useCallback(() => {
     exportResumeAsJson(resume);
-    // The JSON file can restore everything, so closing the tab is safe now
+    // Downloading counts as keeping the work, so closing the tab won't ask
     markKept();
   }, [resume, markKept]);
 
+  const handleDownloadPdf = useCallback(() => {
+    downloadPdf();
+    markKept();
+  }, [downloadPdf, markKept]);
+
   const handleExportLatex = useCallback(() => {
     downloadLatexSource(resume, currentTemplate);
-  }, [resume, currentTemplate]);
+    markKept();
+  }, [resume, currentTemplate, markKept]);
 
   const handleExportDocx = useCallback(async () => {
     setIsDocxExporting(true);
     try {
       await downloadDocx(resume);
+      markKept();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Export failed';
       alert(message);
     } finally {
       setIsDocxExporting(false);
     }
-  }, [resume]);
+  }, [resume, markKept]);
 
   const handleImport = useCallback(
     async (file: File) => {
@@ -366,7 +373,7 @@ export default function HomePage() {
     }
 
     if (activeView === 'saved') {
-      return <SavedResumesPanel onLoadResume={handleLoadSavedResume} />;
+      return <SavedResumesPanel onLoadResume={handleLoadSavedResume} onSaved={markKept} />;
     }
 
     return (
@@ -423,7 +430,7 @@ export default function HomePage() {
         onExportJson={handleExportJson}
         onExportLatex={handleExportLatex}
         onExportDocx={handleExportDocx}
-        onDownloadPdf={downloadPdf}
+        onDownloadPdf={handleDownloadPdf}
         onImport={handleImport}
         onClearAll={handleClearAll}
         isPdfReady={!!pdfUrl && !isCompiling}

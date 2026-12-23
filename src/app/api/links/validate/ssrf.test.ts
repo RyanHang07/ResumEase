@@ -8,6 +8,7 @@ vi.mock('@/lib/rateLimit', () => ({
   COMPILE_LIMIT_PER_IP: 100,
   COMPILE_LIMIT_PER_USER: 100,
   consumeRateLimit: () => ({ ok: true, retryAfterSec: 60 }),
+  consumeSharedRateLimit: async () => ({ ok: true, retryAfterSec: 60 }),
   getClientIp: () => '127.0.0.1',
 }));
 

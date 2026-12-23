@@ -27,9 +27,11 @@ import {
 
 interface SavedResumesPanelProps {
   onLoadResume: (resume: Resume, templateId: string) => void;
+  /** Called after a successful cloud save, so the tab stops warning about unsaved edits. */
+  onSaved?: () => void;
 }
 
-export const SavedResumesPanel = ({ onLoadResume }: SavedResumesPanelProps) => {
+export const SavedResumesPanel = ({ onLoadResume, onSaved }: SavedResumesPanelProps) => {
   const { resume, currentTemplate, updateName } = useResumeStore();
   const [savedResumes, setSavedResumes] = useState<SavedResume[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -112,6 +114,7 @@ export const SavedResumesPanel = ({ onLoadResume }: SavedResumesPanelProps) => {
         if (contentType && contentType.includes('application/json')) {
           setSaveName('');
           setIsSaveDialogOpen(false);
+          onSaved?.();
           await fetchResumes();
         } else {
           alert('Clerk authentication not configured. Please configure Clerk to save resumes.');
@@ -135,7 +138,7 @@ export const SavedResumesPanel = ({ onLoadResume }: SavedResumesPanelProps) => {
     } finally {
       setIsSaving(false);
     }
-  }, [saveName, currentTemplate, resume, fetchResumes, updateName]);
+  }, [saveName, currentTemplate, resume, fetchResumes, updateName, onSaved]);
 
   const handleLoadResume = useCallback(
     (savedResume: SavedResume) => {

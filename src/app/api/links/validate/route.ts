@@ -3,10 +3,11 @@ import { auth } from '@clerk/nextjs/server';
 import {
   COMPILE_LIMIT_PER_IP,
   COMPILE_LIMIT_PER_USER,
-  consumeRateLimit,
+  consumeSharedRateLimit,
   getClientIp,
 } from '@/lib/rateLimit';
-import { assertPublicHttpUrl, parseSafeHttpUrl } from '@/lib/ssrf';
+import { parseSafeHttpUrl, resolvePublicHttpTarget } from '@/lib/ssrf';
+import { requestPinned } from '@/lib/pinnedRequest';
 
 const LINK_TIMEOUT_MS = 8_000;
 const MAX_URLS = 10;
@@ -21,24 +22,21 @@ const fetchWithoutUnsafeRedirect = async (
   let current = startUrl;
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    const parsed = await assertPublicHttpUrl(current);
-    if (!parsed) return { ok: false, status: 0 };
+    // Resolve once and connect to that address only, so DNS can't be swapped mid-check
+    const target = await resolvePublicHttpTarget(current);
+    if (!target) return { ok: false, status: 0 };
 
-    const response = await fetch(parsed.toString(), {
-      method,
-      redirect: 'manual',
-      signal,
-      headers: { 'User-Agent': 'ResumEase-LinkCheck/1.0' },
+    const response = await requestPinned(target, method, signal, {
+      'User-Agent': 'ResumEase-LinkCheck/1.0',
     });
 
     if (response.status >= 300 && response.status < 400) {
-      const location = response.headers.get('location');
-      if (!location) return { ok: false, status: response.status };
-      current = new URL(location, parsed).toString();
+      if (!response.location) return { ok: false, status: response.status };
+      current = new URL(response.location, target.url).toString();
       continue;
     }
 
-    return { ok: response.ok, status: response.status };
+    return { ok: response.status >= 200 && response.status < 300, status: response.status };
   }
 
   return { ok: false, status: 0 };
@@ -62,7 +60,7 @@ export async function POST(request: NextRequest) {
     }
 
     const ip = getClientIp(request.headers);
-    const ipLimit = consumeRateLimit(`links:ip:${ip}`, COMPILE_LIMIT_PER_IP);
+    const ipLimit = await consumeSharedRateLimit(`links:ip:${ip}`, COMPILE_LIMIT_PER_IP);
     if (!ipLimit.ok) {
       return NextResponse.json(
         { error: 'Too many link checks. Try again shortly.' },
@@ -70,7 +68,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const userLimit = consumeRateLimit(`links:user:${userId}`, COMPILE_LIMIT_PER_USER);
+    const userLimit = await consumeSharedRateLimit(`links:user:${userId}`, COMPILE_LIMIT_PER_USER);
     if (!userLimit.ok) {
       return NextResponse.json(
         { error: 'Too many link checks. Try again shortly.' },

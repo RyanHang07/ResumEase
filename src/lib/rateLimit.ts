@@ -54,3 +54,57 @@ export const getClientIp = (headers: Headers): string => {
 
   return 'unknown';
 };
+
+// ---------------------------------------------------------------------------
+// Shared limit across serverless instances (Upstash Redis REST, which is what
+// Vercel's Marketplace "Redis" integration provisions; Vercel KV itself is gone).
+// Dormant until the env vars exist, and it fails open to the in-memory limiter,
+// so a store outage can never block a compile.
+
+const SHARED_TIMEOUT_MS = 1_500;
+
+const sharedStore = (): { url: string; token: string } | null => {
+  const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
+  return url && token ? { url: url.replace(/\/+$/, ''), token } : null;
+};
+
+type PipelineResult = Array<{ result?: unknown; error?: string }>;
+
+/**
+ * Same limits and answers as consumeRateLimit, counted in one shared store.
+ * One round trip: create the key with its window if absent, count, read the TTL.
+ */
+export const consumeSharedRateLimit = async (
+  key: string,
+  limit: number,
+  windowMs: number = COMPILE_WINDOW_MS
+): Promise<{ ok: boolean; retryAfterSec: number }> => {
+  const store = sharedStore();
+  if (!store) return consumeRateLimit(key, limit, windowMs);
+
+  const redisKey = `resumease:rl:${key}`;
+  try {
+    const response = await fetch(`${store.url}/pipeline`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${store.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify([
+        ['SET', redisKey, '0', 'PX', String(windowMs), 'NX'],
+        ['INCR', redisKey],
+        ['PTTL', redisKey],
+      ]),
+      signal: AbortSignal.timeout(SHARED_TIMEOUT_MS),
+      cache: 'no-store',
+    });
+    if (!response.ok) throw new Error(`rate limit store ${response.status}`);
+    const [, incr, pttl] = (await response.json()) as PipelineResult;
+    const count = Number(incr?.result);
+    const ttlMs = Number(pttl?.result);
+    if (!Number.isFinite(count)) throw new Error('rate limit store: bad reply');
+    const retryAfterSec = Math.max(1, Math.ceil((ttlMs > 0 ? ttlMs : windowMs) / 1000));
+    return { ok: count <= limit, retryAfterSec };
+  } catch (error) {
+    console.error('Shared rate limit unavailable, using in-memory limit:', error);
+    return consumeRateLimit(key, limit, windowMs);
+  }
+};
