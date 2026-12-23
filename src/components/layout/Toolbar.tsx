@@ -15,6 +15,8 @@ import { SignedIn, SignedOut, SignInButton } from '@clerk/nextjs';
 import { Button } from '@/components/ui/button';
 import { RESUME_NAME_MAX_LENGTH } from '@/types/resume';
 import { UserProfileButton } from './UserProfileButton';
+import { LogoMark } from '@/components/brand/LogoMark';
+import { useLogoVariant } from '@/hooks/useLogoVariant';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,6 +63,7 @@ export const Toolbar = ({
   onRenameResume,
 }: ToolbarProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const logoVariant = useLogoVariant();
 
   const handleImportClick = () => {
     fileInputRef.current?.click();
@@ -78,14 +81,18 @@ export const Toolbar = ({
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-background px-3 py-3 sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
-        <Image
-          src="/branding.svg"
-          alt="ResumEase Logo"
-          width={40}
-          height={28}
-          className="shrink-0"
-          priority
-        />
+        {logoVariant ? (
+          <LogoMark params={logoVariant.params} size={34} />
+        ) : (
+          <Image
+            src="/branding.svg"
+            alt="ResumEase Logo"
+            width={40}
+            height={28}
+            className="shrink-0"
+            priority
+          />
+        )}
         <div className="flex min-w-0 flex-col">
           <h1 className="truncate text-lg font-bold sm:text-xl">ResumEase</h1>
           <span className="hidden text-xs text-muted-foreground sm:inline">
