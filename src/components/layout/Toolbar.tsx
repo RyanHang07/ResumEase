@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { RESUME_NAME_MAX_LENGTH } from '@/types/resume';
 import { UserProfileButton } from './UserProfileButton';
 import { LogoMark } from '@/components/brand/LogoMark';
-import { Wordmark } from '@/components/brand/Wordmark';
+import { GeoMark } from '@/components/brand/GeoMark';
 import { useLogoVariant } from '@/hooks/useLogoVariant';
 import {
   DropdownMenu,
@@ -82,8 +82,10 @@ export const Toolbar = ({
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-background px-3 py-3 sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
-        {logoVariant ? (
-          <LogoMark params={logoVariant.params} size={34} />
+        {logoVariant?.family === 'geo' ? (
+          <GeoMark params={logoVariant.variant.params} size={34} />
+        ) : logoVariant ? (
+          <LogoMark params={logoVariant.variant.params} size={34} />
         ) : (
           <Image
             src="/branding.svg"
@@ -95,9 +97,7 @@ export const Toolbar = ({
           />
         )}
         <div className="flex min-w-0 flex-col">
-          <h1 className="truncate text-lg font-bold sm:text-xl">
-            {logoVariant ? <Wordmark /> : 'ResumEase'}
-          </h1>
+          <h1 className="truncate text-lg font-bold sm:text-xl">ResumEase</h1>
           <span className="hidden text-xs text-muted-foreground sm:inline">
             Latex-based resume with ease.
           </span>
