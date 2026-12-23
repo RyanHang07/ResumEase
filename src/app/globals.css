@@ -79,6 +79,8 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --logo-page: #0e2a47;
+  --logo-flap: #4a86c8;
 }
 
 .dark {
@@ -114,6 +116,8 @@
   --sidebar-accent-foreground: #cdd6f4;
   --sidebar-border: #45475a;
   --sidebar-ring: #b4befe;
+  --logo-page: #d9ecff;
+  --logo-flap: #89b4fa;
 }
 
 @layer base {

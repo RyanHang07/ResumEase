@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef } from 'react';
-import Image from 'next/image';
 import {
   Download,
   Upload,
@@ -15,6 +14,7 @@ import { SignedIn, SignedOut, SignInButton } from '@clerk/nextjs';
 import { Button } from '@/components/ui/button';
 import { RESUME_NAME_MAX_LENGTH } from '@/types/resume';
 import { UserProfileButton } from './UserProfileButton';
+import { BrandMark } from '@/components/brand/BrandMark';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -78,14 +78,7 @@ export const Toolbar = ({
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-background px-3 py-3 sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
-        <Image
-          src="/branding.svg"
-          alt="ResumEase Logo"
-          width={40}
-          height={28}
-          className="shrink-0"
-          priority
-        />
+        <BrandMark size={34} />
         <div className="flex min-w-0 flex-col">
           <h1 className="truncate text-lg font-bold sm:text-xl">ResumEase</h1>
           <span className="hidden text-xs text-muted-foreground sm:inline">
