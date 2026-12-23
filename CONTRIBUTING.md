@@ -7,7 +7,7 @@ Thanks for helping ResumEase stay parse-first and honest.
 - Prefer writable fixes into resume JSON over advisory-only tips.
 - Do not invent bullets, URLs, employer descriptors, or open-source claims.
 - No LLM rewrite features in v2 scope.
-- Keep `docs/v2/README.md` current; append locked choices to `docs/v2/decisions.md`; record behavior deltas in `docs/v2/changelog.md`.
+- Keep the README's feature list current when behavior changes.
 
 ## Setup
 
@@ -19,4 +19,4 @@ Thanks for helping ResumEase stay parse-first and honest.
 
 - Small, focused diffs
 - Add or update Vitest coverage for lib changes
-- Update `docs/v2/README.md` if behavior changes; append a decisions line and a changelog row
+- Update the README if behavior changes

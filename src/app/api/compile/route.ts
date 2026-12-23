@@ -7,7 +7,7 @@ import { readPdfPageCount } from '@/lib/templates/shared';
 import {
   COMPILE_LIMIT_PER_IP,
   COMPILE_LIMIT_PER_USER,
-  consumeRateLimit,
+  consumeSharedRateLimit,
   getClientIp,
 } from '@/lib/rateLimit';
 
@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
     }
 
     const ip = getClientIp(request.headers);
-    const ipLimit = consumeRateLimit(`compile:ip:${ip}`, COMPILE_LIMIT_PER_IP);
+    const ipLimit = await consumeSharedRateLimit(`compile:ip:${ip}`, COMPILE_LIMIT_PER_IP);
     if (!ipLimit.ok) {
       return jsonError('Too many compile requests. Try again shortly.', 429, {
         'Retry-After': String(ipLimit.retryAfterSec),
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
 
     const { userId } = await auth();
     if (userId) {
-      const userLimit = consumeRateLimit(`compile:user:${userId}`, COMPILE_LIMIT_PER_USER);
+      const userLimit = await consumeSharedRateLimit(`compile:user:${userId}`, COMPILE_LIMIT_PER_USER);
       if (!userLimit.ok) {
         return jsonError('Too many compile requests. Try again shortly.', 429, {
           'Retry-After': String(userLimit.retryAfterSec),
@@ -74,7 +74,8 @@ export async function POST(request: NextRequest) {
     if (typeof templateIdRaw !== 'string' || !templateIdRaw.trim()) {
       return jsonError('A valid templateId is required', 400);
     }
-    const templateId = resolveCompileTemplateId(templateIdRaw);
+    // "Compact" or " compact " from a chat should not silently fall back to classic
+    const templateId = resolveCompileTemplateId(templateIdRaw.trim().toLowerCase());
 
     let resume;
     try {
@@ -139,12 +140,9 @@ export async function POST(request: NextRequest) {
 
       return NextResponse.json(
         {
+          // Details stay in the server log; the upstream error text is not for clients
           error:
             'LaTeX compilation failed. Please check your resume data for special characters.',
-          details:
-            compileError instanceof Error
-              ? compileError.message
-              : 'Unknown error',
         },
         { status: 500 }
       );

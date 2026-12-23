@@ -23,10 +23,16 @@ export const isPrivateIpLiteral = (host: string): boolean => {
 
   if (normalized.includes(':')) {
     if (
+      normalized === '::' ||
       normalized === '::1' ||
       normalized.startsWith('fe80:') ||
+      normalized.startsWith('fec0:') ||
       normalized.startsWith('fc') ||
-      normalized.startsWith('fd')
+      normalized.startsWith('fd') ||
+      // multicast, NAT64 (can embed any IPv4, private ones too), documentation
+      normalized.startsWith('ff') ||
+      normalized.startsWith('64:ff9b:') ||
+      normalized.startsWith('2001:db8:')
     ) {
       return true;
     }
@@ -52,6 +58,14 @@ export const isPrivateIpv4 = (ip: string): boolean => {
   if (a === 192 && b === 168) return true;
   // CGNAT
   if (a === 100 && b >= 64 && b <= 127) return true;
+  const [, , c] = parts;
+  // IETF protocol assignments, documentation, benchmarking
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return true;
+  if (a === 198 && (b === 18 || b === 19)) return true;
+  if (a === 198 && b === 51 && c === 100) return true;
+  if (a === 203 && b === 0 && c === 113) return true;
+  // multicast, reserved, broadcast
+  if (a >= 224) return true;
   return false;
 };
 
@@ -86,6 +100,49 @@ type LookupFn = (
   hostname: string,
   options: { all: true; verbatim: true }
 ) => Promise<Array<{ address: string; family: number }>>;
+
+export interface PublicTarget {
+  url: URL;
+  /** The vetted address to connect to, so a second DNS answer can't swap it. */
+  address: string;
+  family: 4 | 6;
+}
+
+const literalFamily = (host: string): 4 | 6 | null => {
+  const bare = host.replace(/^\[|\]$/g, '');
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(bare)) return 4;
+  if (bare.includes(':')) return 6;
+  return null;
+};
+
+/**
+ * Parse + DNS-resolve once; reject if any address is private. Returns the address
+ * to connect to, so the request can't be pointed elsewhere by a later lookup
+ * (DNS rebinding).
+ */
+export const resolvePublicHttpTarget = async (
+  value: string,
+  lookup: LookupFn = dns.lookup
+): Promise<PublicTarget | null> => {
+  const parsed = parseSafeHttpUrl(value);
+  if (!parsed) return null;
+
+  const literal = literalFamily(parsed.hostname);
+  if (literal) {
+    if (isPrivateHostname(parsed.hostname)) return null;
+    return { url: parsed, address: parsed.hostname.replace(/^\[|\]$/g, ''), family: literal };
+  }
+
+  try {
+    const records = await lookup(parsed.hostname, { all: true, verbatim: true });
+    if (!records.length) return null;
+    if (records.some((record) => isPrivateIpLiteral(record.address))) return null;
+    const [first] = records;
+    return { url: parsed, address: first.address, family: first.family === 6 ? 6 : 4 };
+  } catch {
+    return null;
+  }
+};
 
 /** Parse + DNS-resolve; reject if any address is private. */
 export const assertPublicHttpUrl = async (
