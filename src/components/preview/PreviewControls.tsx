@@ -99,7 +99,7 @@ export const PreviewControls = ({
             role="status"
             aria-live="polite"
           >
-            {isSaving ? 'Saving...' : `Saved ${formatLastSaved(lastSaved)}`}
+            {isSaving ? 'Updating...' : `Edited ${formatLastSaved(lastSaved)} · not saved`}
           </span>
         )}
 

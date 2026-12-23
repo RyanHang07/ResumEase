@@ -45,3 +45,23 @@ describe('POST /api/compile', () => {
     expect(response.headers.has('x-resume-pages')).toBe(false);
   });
 });
+
+describe('POST /api/compile template ids and errors', () => {
+  it('reads templateId case-insensitively instead of falling back to classic', async () => {
+    const latexApi = vi.fn(async () => new Response(fakePdf(1), { status: 200 }));
+    vi.stubGlobal('fetch', latexApi);
+    await compile(createSampleResume(), ' Compact ');
+    const sent = JSON.parse((latexApi.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    const compactLatex = (await import('@/lib/latex-generator')).generateLatex(createSampleResume(), 'compact');
+    expect(sent.resources[0].content).toBe(compactLatex);
+  });
+
+  it('does not echo the upstream error text to the client', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('secret upstream detail', { status: 502 })));
+    const response = await compile(createSampleResume(), 'compact');
+    expect(response.status).toBe(500);
+    const body = await response.json();
+    expect(body).not.toHaveProperty('details');
+    expect(JSON.stringify(body)).not.toContain('502');
+  });
+});

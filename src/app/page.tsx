@@ -15,6 +15,7 @@ import {
 import { useResumeStore } from '@/store/resumeStore';
 import { useLatexCompile } from '@/hooks/useLatexCompile';
 import { useAutoSave } from '@/hooks/useAutoSave';
+import { useEditedSinceLoad } from '@/hooks/useEditedSinceLoad';
 import { EditorPanel } from '@/components/editor/EditorPanel';
 import { PreviewPanel } from '@/components/preview/PreviewPanel';
 import { JsonEditorPanel } from '@/components/preview/JsonEditorPanel';
@@ -85,6 +86,8 @@ export default function HomePage() {
   const [isDocxExporting, setIsDocxExporting] = useState(false);
   const [appliedEpoch, setAppliedEpoch] = useState(0);
   const [epochSource, setEpochSource] = useState<'hash' | 'apply'>('hash');
+  // Bumps only when a whole resume is loaded (link, Claude tab, file, saved, clear)
+  const [loadEpoch, setLoadEpoch] = useState(0);
   const [hashStatus, setHashStatus] = useState<StatusState>('idle');
   const [hashMessage, setHashMessage] = useState('');
   const loadAttemptsRef = useRef({ latest: 0, lastHashPayload: null as string | null });
@@ -119,6 +122,7 @@ export default function HomePage() {
     settledResume,
   } = useLatexCompile(resume, currentTemplate, 1000, true);
   const { isSaving, lastSaved } = useAutoSave(resume);
+  const { isEdited, markKept } = useEditedSinceLoad(resume, loadEpoch);
 
   const beginLoadAttempt = useCallback(() => {
     loadAttemptsRef.current.latest += 1;
@@ -133,6 +137,7 @@ export default function HomePage() {
   const markExternalLoad = useCallback(() => {
     setEpochSource('hash');
     setAppliedEpoch((epoch) => epoch + 1);
+    setLoadEpoch((epoch) => epoch + 1);
   }, []);
 
   useEffect(() => {
@@ -166,6 +171,16 @@ export default function HomePage() {
         return;
       }
 
+      // A link opened in this tab would wipe in-memory edits with no way back
+      if (
+        isEdited() &&
+        !window.confirm('Replace your unsaved edits with the resume from this link?')
+      ) {
+        setHashStatus('error');
+        setHashMessage('Kept your edits. The link was not loaded.');
+        return;
+      }
+
       importResume(result.resume);
       autoDownloadRef.current = wantsDownload;
       setHashStatus('idle');
@@ -177,7 +192,7 @@ export default function HomePage() {
     onHashChange();
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [beginLoadAttempt, commitIfCurrent, importResume, markExternalLoad]);
+  }, [beginLoadAttempt, commitIfCurrent, importResume, isEdited, markExternalLoad]);
 
   useEffect(() => {
     if (!autoDownloadRef.current || isCompiling || settledResume !== resume) return;
@@ -210,7 +225,9 @@ export default function HomePage() {
 
   const handleExportJson = useCallback(() => {
     exportResumeAsJson(resume);
-  }, [resume]);
+    // The JSON file can restore everything, so closing the tab is safe now
+    markKept();
+  }, [resume, markKept]);
 
   const handleExportLatex = useCallback(() => {
     downloadLatexSource(resume, currentTemplate);

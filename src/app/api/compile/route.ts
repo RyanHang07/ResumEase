@@ -74,7 +74,8 @@ export async function POST(request: NextRequest) {
     if (typeof templateIdRaw !== 'string' || !templateIdRaw.trim()) {
       return jsonError('A valid templateId is required', 400);
     }
-    const templateId = resolveCompileTemplateId(templateIdRaw);
+    // "Compact" or " compact " from a chat should not silently fall back to classic
+    const templateId = resolveCompileTemplateId(templateIdRaw.trim().toLowerCase());
 
     let resume;
     try {
@@ -139,12 +140,9 @@ export async function POST(request: NextRequest) {
 
       return NextResponse.json(
         {
+          // Details stay in the server log; the upstream error text is not for clients
           error:
             'LaTeX compilation failed. Please check your resume data for special characters.',
-          details:
-            compileError instanceof Error
-              ? compileError.message
-              : 'Unknown error',
         },
         { status: 500 }
       );

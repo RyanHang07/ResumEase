@@ -57,7 +57,11 @@ Client holds the resume in Zustand (no silent localStorage). Templates generate 
 
 ## Docs
 
-Product SoT: [`docs/v2/README.md`](docs/v2/README.md). Before/after: [`docs/v2/changelog.md`](docs/v2/changelog.md). Decisions: [`docs/v2/decisions.md`](docs/v2/decisions.md).
+Claude tailoring contract: [`docs/resume-tailor/SKILL.md`](docs/resume-tailor/SKILL.md) and [`docs/resume-tailor/TAILOR-GUARD.md`](docs/resume-tailor/TAILOR-GUARD.md). Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Privacy
+
+The resume lives in the browser tab only (nothing in localStorage), and the tab warns before closing with unsaved edits. Compiling sends the resume JSON to `/api/compile`, which renders LaTeX on the server and compiles it with the public LaTeX service at `latex.ytotech.com`. Analytics events carry only the page path, never the `#z=` / `#data=` resume payload.
 
 ## License
 
