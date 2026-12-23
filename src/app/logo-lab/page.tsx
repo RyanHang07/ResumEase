@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { GeoMark } from '@/components/brand/GeoMark';
+import { IconMark } from '@/components/brand/IconMark';
+import { ICON_CONCEPTS, RECOMMENDED_ICON } from '@/lib/brand/iconConcepts';
 import { LogoMark } from '@/components/brand/LogoMark';
 import { BASE_GEO, GEO_VARIANTS, type GeoParams } from '@/lib/brand/geoLogo';
 import { BASE_LOGO, LOGO_VARIANTS, type LogoParams } from '@/lib/brand/logo';
@@ -61,11 +63,30 @@ export default function LogoLabPage() {
       <header className="space-y-2">
         <h1 className="text-2xl font-bold">Logo lab</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Each round starts from one base mark, and every variant moves exactly one parameter.
+          Rounds 1 to 3 start from one base mark, and every variant moves exactly one parameter. Round 4 is a set of separate concepts.
           Open any card in the app to see it in the toolbar and browser tab. Add{' '}
           <code>?logo=legacy</code> for the current logo.
         </p>
       </header>
+
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold">Round 4: geometric icons that say what ResumEase does</h2>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Separate concepts this time, each drawn from the same rounded shapes and colors.
+        </p>
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {ICON_CONCEPTS.map((c) => (
+            <Card
+              key={c.id}
+              id={c.id}
+              label={c.id === RECOMMENDED_ICON ? `${c.label} (recommended)` : c.label}
+              change={c.idea}
+              spec={c.id}
+              render={(size) => <IconMark concept={c} size={size} />}
+            />
+          ))}
+        </ul>
+      </section>
 
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">Round 3: abstract geometry</h2>

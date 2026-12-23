@@ -17,6 +17,7 @@ import { RESUME_NAME_MAX_LENGTH } from '@/types/resume';
 import { UserProfileButton } from './UserProfileButton';
 import { LogoMark } from '@/components/brand/LogoMark';
 import { GeoMark } from '@/components/brand/GeoMark';
+import { IconMark } from '@/components/brand/IconMark';
 import { useLogoVariant } from '@/hooks/useLogoVariant';
 import {
   DropdownMenu,
@@ -82,7 +83,9 @@ export const Toolbar = ({
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-background px-3 py-3 sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
-        {logoVariant?.family === 'geo' ? (
+        {logoVariant?.family === 'icon' ? (
+          <IconMark concept={logoVariant.concept} size={34} />
+        ) : logoVariant?.family === 'geo' ? (
           <GeoMark params={logoVariant.variant.params} size={34} />
         ) : logoVariant ? (
           <LogoMark params={logoVariant.variant.params} size={34} />
