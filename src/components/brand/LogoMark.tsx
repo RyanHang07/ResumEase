@@ -40,13 +40,13 @@ export const LogoMark = ({ params, size = 32, className, title }: LogoMarkProps)
           strokeWidth={EDGE_SOFTEN}
           strokeLinejoin="round"
         />
-        {geometry.strokes.map((d) => (
+        {geometry.strokes.map(({ d, weight }) => (
           <path
             key={d}
             d={d}
             fill="none"
             stroke="var(--logo-ink)"
-            strokeWidth={LOGO_STROKE}
+            strokeWidth={LOGO_STROKE * weight}
             strokeLinecap="round"
             strokeLinejoin="round"
           />

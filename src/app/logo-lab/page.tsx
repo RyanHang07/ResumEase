@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LogoMark } from '@/components/brand/LogoMark';
+import { Wordmark } from '@/components/brand/Wordmark';
 import { BASE_LOGO, LOGO_VARIANTS, type LogoParams } from '@/lib/brand/logo';
 
 export const metadata: Metadata = {
@@ -33,9 +34,10 @@ export default function LogoLabPage() {
       <header className="space-y-2">
         <h1 className="text-2xl font-bold">Logo lab</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          One rounded base mark, then six variants that each move exactly one parameter. Open
-          any card in the app to see it in the toolbar. Add <code>?logo=legacy</code> to compare
-          with the current logo.
+          One rounded base mark with a TeX-style lowered E, then six variants that each move
+          exactly one parameter. The wordmark lowers the E in ResumEase the way TeX does. Open
+          any card in the app to see it in the toolbar. Add <code>?logo=lines</code> for the first
+          exploration or <code>?logo=legacy</code> for the current logo.
         </p>
       </header>
 
@@ -56,7 +58,7 @@ export default function LogoLabPage() {
             <Swatch tone="light" params={variant.params} />
             <div className="flex items-center gap-2 rounded-lg border px-3 py-2">
               <LogoMark params={variant.params} size={28} />
-              <span className="font-bold">ResumEase</span>
+              <Wordmark className="text-xl font-bold" />
             </div>
             <p className="font-mono text-[11px] text-muted-foreground">{describe(variant.params)}</p>
           </li>

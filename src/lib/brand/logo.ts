@@ -1,6 +1,10 @@
 /**
  * ResumEase mark, built from one parametric base.
  *
+ * The base borrows LaTeX's identity: inside a rounded page sits an "RE" monogram
+ * whose E is lowered and kerned in, the way TeX sets the E in its own logo
+ * (and the way the capital E in "ResumEase" is lowered in the wordmark).
+ *
  * Every variant in LOGO_VARIANTS changes exactly one parameter of BASE_LOGO,
  * so the comparison reads as "same mark, one direction moved".
  * Geometry lives on a 64 x 64 grid; every corner and stroke end is rounded.
@@ -9,7 +13,8 @@
 export type FoldCorner = 'tr' | 'br';
 export type FoldShape = 'cut' | 'curl';
 export type LineAlign = 'left' | 'ease';
-export type Glyph = 'lines' | 'r';
+export type Glyph = 'lines' | 'r' | 're';
+export type Kern = 'tex' | 'tucked';
 
 export interface LogoParams {
   /** Radius of the page's three plain corners. */
@@ -22,8 +27,14 @@ export interface LogoParams {
   lineAlign: LineAlign;
   /** Rotation of the whole mark, in degrees. */
   tilt: number;
-  /** Abstract text lines, or a rounded R. */
+  /** Abstract text lines, a rounded R, or the TeX-style "RE" with a lowered E. */
   glyph: Glyph;
+  /** Rounded slab serifs on the letters, after Computer Modern. */
+  serif: boolean;
+  /** Thin horizontals and thick verticals, the stress of a modern face like Computer Modern. */
+  contrast: boolean;
+  /** Gap before the lowered E: TeX's own kern, or tucked under the R's leg. */
+  kern: Kern;
 }
 
 export const BASE_LOGO: LogoParams = {
@@ -32,7 +43,10 @@ export const BASE_LOGO: LogoParams = {
   foldCorner: 'tr',
   lineAlign: 'left',
   tilt: 0,
-  glyph: 'lines',
+  glyph: 're',
+  serif: false,
+  contrast: false,
+  kern: 'tex',
 };
 
 export interface LogoVariant {
@@ -51,19 +65,27 @@ const variant = (
 ): LogoVariant => ({ id, label, change, params: { ...BASE_LOGO, ...override } });
 
 export const LOGO_VARIANTS: LogoVariant[] = [
-  variant('base', 'Base', 'Starting point: rounded page, dog-ear fold, three text lines', {}),
+  variant('base', 'Base', 'Starting point: rounded page, dog-ear fold, R with a TeX-lowered E', {}),
   variant('soft', 'Soft corners', 'Corner radius 10 to 18', { cornerRadius: 18 }),
   variant('curl', 'Curl fold', 'Fold shape: straight dog-ear to a round curl', { foldShape: 'curl' }),
   variant('turn', 'Page turn', 'Fold corner: top right to bottom right', { foldCorner: 'br' }),
-  variant('ease', 'Ease lines', 'Line ends: flush left to an ease-out curve', { lineAlign: 'ease' }),
-  variant('tilt', 'Tilt', 'Rotation: 0 to -8 degrees', { tilt: -8 }),
-  variant('letter', 'Letter R', 'Inside the page: text lines to a rounded R', { glyph: 'r' }),
+  variant('serif', 'Serifs', 'Letters: plain strokes to rounded Computer Modern serifs', { serif: true }),
+  variant('contrast', 'Contrast', 'Stroke: even weight to thin horizontals, thick verticals', { contrast: true }),
+  variant('kern', 'Tucked E', 'E spacing: TeX kern to tucked under the R', { kern: 'tucked' }),
 ];
+
+/** The first exploration (text lines inside the page), kept for comparison at ?logo=lines. */
+export const LEGACY_LINES_VARIANT: LogoVariant = variant(
+  'lines',
+  'Text lines',
+  'First exploration: three text lines in place of the RE',
+  { glyph: 'lines' }
+);
 
 export const DEFAULT_LOGO_VARIANT_ID = 'base';
 
 export const findLogoVariant = (id: string | null | undefined): LogoVariant | undefined =>
-  LOGO_VARIANTS.find((candidate) => candidate.id === id);
+  [...LOGO_VARIANTS, LEGACY_LINES_VARIANT].find((candidate) => candidate.id === id);
 
 // Page box on the 64 grid
 const X0 = 9;
@@ -72,7 +94,7 @@ const Y0 = 4;
 const Y1 = 60;
 const FOLD = 15;
 const FLAP_ROUND = 3;
-export const LOGO_STROKE = 5.5;
+export const LOGO_STROKE = 4.6;
 /** Same-color outline with round joins, so the fold's sharp joins read rounded too. */
 export const EDGE_SOFTEN = 2;
 
@@ -137,17 +159,65 @@ const glyphRPaths = (): string[] => {
   ];
 };
 
+export interface LogoStroke {
+  d: string;
+  /** Multiplier on LOGO_STROKE. */
+  weight: number;
+}
+
+/**
+ * R from y 16 to 36, E dropped 8 units (y 24 to 43), which is how TeX lowers the E
+ * in its logo. The pair is centered across the page whatever the kern.
+ */
+const glyphREStrokes = ({ serif, contrast, kern }: LogoParams): LogoStroke[] => {
+  const h = contrast ? 0.5 : 1;
+  const gap = kern === 'tex' ? 17.5 : 13.5;
+  const arm = 7.5;
+  const half = LOGO_STROKE / 2;
+  const width = gap + arm + 2 * half;
+  const rx = n(32 - width / 2 + half);
+  const ex = rx + gap;
+  const strokes: LogoStroke[] = [
+    { d: `M${rx} 36 V16`, weight: 1 },
+    { d: `M${rx} 16 H${rx + 6} A5 5 0 0 1 ${rx + 6} 26 H${rx}`, weight: h },
+    { d: `M${rx + 5} 26 L${rx + 11} 36`, weight: 1 },
+    { d: `M${ex} 24 V43`, weight: 1 },
+    { d: `M${ex} 24 H${ex + arm}`, weight: h },
+    { d: `M${ex} 33.5 H${ex + arm - 1.5}`, weight: h },
+    { d: `M${ex} 43 H${ex + arm}`, weight: h },
+  ];
+  if (serif) {
+    const w = 0.6;
+    strokes.push(
+      { d: `M${rx - 3.5} 16 H${rx}`, weight: w },
+      { d: `M${rx - 3.5} 36 H${rx + 3.5}`, weight: w },
+      { d: `M${rx + 9} 36 H${rx + 13.5}`, weight: w },
+      { d: `M${ex - 3.5} 24 H${ex}`, weight: w },
+      { d: `M${ex - 3.5} 43 H${ex}`, weight: w },
+      { d: `M${ex + arm} 24 V27.5`, weight: w },
+      { d: `M${ex + arm} 43 V39.5`, weight: w },
+    );
+  }
+  return strokes;
+};
+
 export interface LogoGeometry {
   page: string;
   flap: string;
-  strokes: string[];
+  strokes: LogoStroke[];
   transform?: string;
 }
+
+const glyphStrokes = (params: LogoParams): LogoStroke[] => {
+  if (params.glyph === 're') return glyphREStrokes(params);
+  const paths = params.glyph === 'r' ? glyphRPaths() : linePaths(params);
+  return paths.map((d) => ({ d, weight: 1 }));
+};
 
 export const logoGeometry = (params: LogoParams): LogoGeometry => ({
   page: pagePath(params),
   flap: flapPath(params),
-  strokes: params.glyph === 'r' ? glyphRPaths() : linePaths(params),
+  strokes: glyphStrokes(params),
   transform: params.tilt ? `rotate(${params.tilt} 32 32)` : undefined,
 });
 
@@ -168,8 +238,8 @@ export const logoSvg = (params: LogoParams, colors: LogoColors, size = 64): stri
   const geometry = logoGeometry(params);
   const strokes = geometry.strokes
     .map(
-      (d) =>
-        `<path d="${d}" fill="none" stroke="${colors.ink}" stroke-width="${LOGO_STROKE}" stroke-linecap="round" stroke-linejoin="round"/>`
+      ({ d, weight }) =>
+        `<path d="${d}" fill="none" stroke="${colors.ink}" stroke-width="${n(LOGO_STROKE * weight)}" stroke-linecap="round" stroke-linejoin="round"/>`
     )
     .join('');
   const group = geometry.transform ? ` transform="${geometry.transform}"` : '';
