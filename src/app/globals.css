@@ -81,7 +81,6 @@
   --sidebar-ring: oklch(0.708 0 0);
   --logo-page: #0e2a47;
   --logo-flap: #4a86c8;
-  --logo-ink: #d9ecff;
 }
 
 .dark {
@@ -119,7 +118,6 @@
   --sidebar-ring: #b4befe;
   --logo-page: #d9ecff;
   --logo-flap: #89b4fa;
-  --logo-ink: #1e1e2e;
 }
 
 @layer base {
@@ -169,11 +167,4 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--muted-foreground) / 0.5);
-}
-
-/* Logo lab: show the light palette inside the always-dark app shell */
-.light-scope {
-  --logo-page: #0e2a47;
-  --logo-flap: #4a86c8;
-  --logo-ink: #d9ecff;
 }

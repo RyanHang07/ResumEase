@@ -1,7 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 
-const isPublicRoute = createRouteMatcher(['/', '/logo-lab', '/api/compile']);
+const isPublicRoute = createRouteMatcher(['/', '/api/compile']);
 
 export default clerkMiddleware(async (auth, req) => {
   if (isPublicRoute(req)) return;
